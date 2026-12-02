@@ -31,7 +31,7 @@ classifiers = [
 ]
 dependencies = [
     "python-subunit>=1.4.6",
-    "testtools>=2.9.1",
+    "testtools>=2.9.2",
 ]
 
 [project.urls]
@@ -41,7 +41,7 @@ download = "https://pypi.org/project/concurrencytest"
 
 [dependency-groups]
 lint = [
-    "ruff==0.17.4",
+    "ruff==0.17.6",
 ]
 type = [
     "mypy==2.4.1",

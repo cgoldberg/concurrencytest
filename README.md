@@ -30,12 +30,14 @@ worker processes.
 
 ----
 
-## Components
+## API
 
 - `ConcurrentTestSuite` class: unittest-compatible `TestSuite` for running parallel tests.
 - `fork_for_tests` function: fork-based `make_tests` implementation.
 - `partition_tests` function: round-robin test distribution.
 - `partition_tests_by_class`: class-local test distribution.
+
+[Module API Docs](https://coreygoldberg.com/concurrencytest)
 
 ----
 

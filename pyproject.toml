@@ -40,6 +40,9 @@ source = "https://github.com/cgoldberg/concurrencytest"
 download = "https://pypi.org/project/concurrencytest"
 
 [dependency-groups]
+docs = [
+    "pdoc==16.0.0",
+]
 lint = [
     "ruff==0.17.6",
 ]

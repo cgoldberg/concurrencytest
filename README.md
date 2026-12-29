@@ -145,7 +145,7 @@ Examples of creating a `ConcurrentTestSuite`:
 ## Examples
 
 
-#### Basic example:
+#### Basic example
 
 ```python
 import time
@@ -205,7 +205,7 @@ Ran 4 tests in 1.009s
 OK
 ```
 
-#### Advanced example:
+#### More examples
 
 ```python
 import time
@@ -229,8 +229,6 @@ class ExampleTestCase1(unittest.TestCase):
 
 
 class ExampleTestCase2(unittest.TestCase):
-    """Dummy tests that sleep for demo."""
-
     def test_3(self):
         time.sleep(1)
 
@@ -247,14 +245,14 @@ def load_test_suite(*test_cases):
 
 runner = unittest.TextTestRunner()
 
-# Run the tests from above sequentially
+# Run the tests sequentially
 suite = load_test_suite(ExampleTestCase1, ExampleTestCase2)
 print("running sequential (without concurrencytest):")
 runner.run(suite)
 
 print()
 
-# Run same tests concurrently across multiple processes
+# Run the tests concurrently with multiple processes
 # (1 process per available CPU core)
 suite = load_test_suite(ExampleTestCase1, ExampleTestCase2)
 concurrent_suite = ConcurrentTestSuite(suite)
@@ -263,7 +261,7 @@ runner.run(concurrent_suite)
 
 print()
 
-# Run same tests concurrently across 4 processes
+# Run the tests concurrently with 4 processes
 suite = load_test_suite(ExampleTestCase1, ExampleTestCase2)
 concurrent_suite = ConcurrentTestSuite(suite, fork_for_tests(2))
 print("running parallel (2 processes):")
@@ -271,7 +269,7 @@ runner.run(concurrent_suite)
 
 print()
 
-# Run same tests concurrently across multiple processes
+# Run the tests concurrently with multiple processes
 # (1 process per available CPU core), keeping tests class-local
 suite = load_test_suite(ExampleTestCase1, ExampleTestCase2)
 concurrent_suite = ConcurrentTestSuite(

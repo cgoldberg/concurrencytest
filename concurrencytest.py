@@ -33,7 +33,7 @@ import unittest
 from collections.abc import Callable, Iterable
 from itertools import cycle
 from multiprocessing import cpu_count
-from typing import BinaryIO
+from typing import BinaryIO, cast
 
 import testtools
 from subunit import ProtocolTestCase, TestProtocolClient
@@ -53,6 +53,60 @@ CPU_COUNT = cpu_count()
 class ConcurrentTestSuite(testtools.ConcurrentTestSuite):
     def __init__(self, suite, make_tests=None):
         super().__init__(suite, make_tests or fork_for_tests())
+
+
+class _FixtureErrorResult:
+    """Forward fixture errors that unittest reports outside of a running test.
+
+    unittest reports errors from `setUpClass`, `tearDownClass`, `setUpModule`
+    and `tearDownModule` through `addError` or `addSkip` without calling
+    `startTest` first. The subunit client writes those outcomes without a
+    preceding `test:` line, and the parent process then treats the lines as
+    plain output instead of test results. Wrapping each such outcome in
+    `startTest`/`stopTest` keeps it in the result stream.
+    """
+
+    def __init__(self, result):
+        self._result = result
+        self._running: set[int] = set()
+
+    def __getattr__(self, name):
+        return getattr(self._result, name)
+
+    def startTest(self, test):
+        self._running.add(id(test))
+        self._result.startTest(test)
+
+    def stopTest(self, test):
+        self._running.discard(id(test))
+        self._result.stopTest(test)
+
+    def _outside_test(self, test) -> bool:
+        return id(test) not in self._running
+
+    def addError(self, test, err=None, details=None):
+        outside = self._outside_test(test)
+        if outside:
+            self._result.startTest(test)
+        if details is not None:
+            self._result.addError(test, details=details)
+        else:
+            self._result.addError(test, err)
+        if outside:
+            self._result.stopTest(test)
+
+    def addSkip(self, test, reason=None, details=None):
+        outside = self._outside_test(test)
+        if outside:
+            self._result.startTest(test)
+        if details is not None:
+            self._result.addSkip(test, details=details)
+        elif reason is not None:
+            self._result.addSkip(test, reason)
+        else:
+            self._result.addSkip(test)
+        if outside:
+            self._result.stopTest(test)
 
 
 def fork_for_tests(
@@ -122,7 +176,12 @@ def fork_for_tests(
                     subunit_result = AutoTimingTestResultDecorator(
                         TestProtocolClient(stream),
                     )
-                    process_suite.run(subunit_result)
+                    process_suite.run(
+                        cast(
+                            "unittest.TestResult",
+                            _FixtureErrorResult(subunit_result),
+                        )
+                    )
                 except Exception:
                     # Try and report traceback on stream, but exit with error
                     # even if stream couldn't be created or something else

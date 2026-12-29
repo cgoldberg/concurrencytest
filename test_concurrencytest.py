@@ -46,6 +46,7 @@ from concurrencytest_tests import (
     TwoWithSetupTearDownClass,
     WorkerIDCheck,
 )
+from fixture_error_tests import BrokenSetUpClass, BrokenTearDownClass
 
 
 class ForkingWorkersTest(TestCase):
@@ -143,6 +144,27 @@ class ForkingWorkersTest(TestCase):
         self.assertEqual(len(result.errors), 0)
         self.assertEqual(len(result.failures), 0)
         self.assertEqual(len(result.skipped), 1)
+
+    def _run_fixture_cases(self, *test_classes):
+        suite = TestSuite(
+            [defaultTestLoader.loadTestsFromTestCase(tc) for tc in test_classes],
+        )
+        runner = TextTestRunner(stream=io.StringIO())
+        return runner.run(ConcurrentTestSuite(suite, fork_for_tests(2)))
+
+    def test_setupclass_error_is_reported(self):
+        result = self._run_fixture_cases(BrokenSetUpClass, BothPass)
+        self.assertEqual(len(result.errors), 1)
+        self.assertIn("setUpClass", result.errors[0][0].id())
+        self.assertIn("boom in setUpClass", result.errors[0][1])
+        self.assertFalse(result.wasSuccessful())
+
+    def test_teardownclass_error_is_reported(self):
+        result = self._run_fixture_cases(BrokenTearDownClass, BothPass)
+        self.assertEqual(len(result.errors), 1)
+        self.assertIn("tearDownClass", result.errors[0][0].id())
+        self.assertIn("boom in tearDownClass", result.errors[0][1])
+        self.assertFalse(result.wasSuccessful())
 
     def test_worker_id_env_var_is_assigned(self):
         result = self._run_tests(WorkerIDCheck)
